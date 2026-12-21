@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Sparks</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0618"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Sparks"><meta name="description" content="Sparks: a reaction arcade game with combos, bombs, music and a daily challenge"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a0618;--ink:#f3eeff;--dim:#8f84b8;--gold:#ffc94a;--pink:#ff4fa3;--cyan:#38e8ff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:"Unbounded",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);display:flex;justify-content:space-between;padding:14px 18px;pointer-events:none;font-weight:800}
+#hud small{display:block;font-weight:500;font-size:11px;color:var(--dim);margin-bottom:2px}
+#hud div{font-size:22px}
+#hud .r{text-align:end}
+#time.low{color:var(--pink)}
+#combo{position:fixed;left:0;right:0;top:44%;text-align:center;font-weight:800;font-size:clamp(46px,14vw,120px);opacity:.16;pointer-events:none;line-height:1}
+#combo.b{animation:b .22s ease-out}
+@keyframes b{0%{transform:scale(1.35);opacity:.5}100%{transform:scale(1);opacity:.16}}
+#bar{position:fixed;left:0;top:0;height:4px;background:linear-gradient(90deg,var(--cyan),var(--pink));width:100%;transform-origin:left;transform:scaleX(1)}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:rgba(10,6,24,.82)}
+#ov.h{display:none}
+#ov h1{margin:0;font-size:clamp(40px,12vw,84px);font-weight:800;letter-spacing:-.02em}
+#ov p{margin:0;max-width:30ch;color:var(--dim);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.5}
+#ov .big{font-size:56px;font-weight:800;color:var(--ink)}
+#go,#rsm{margin-top:8px;font:800 18px "Unbounded",system-ui,sans-serif;color:#1a0f33;background:var(--gold);border:0;border-radius:999px;padding:16px 38px;cursor:pointer}
+#go:focus-visible,#rsm:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+#go:active,#rsm:active{transform:scale(.96)}
+#ov{overflow-y:auto}#lv{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}#lv button{font:500 13px "Unbounded",system-ui,sans-serif;color:var(--ink);background:transparent;border:2px solid var(--dim);border-radius:999px;padding:10px 14px;cursor:pointer}#lv button.on{border-color:var(--cyan);color:var(--cyan)}#lv button:focus-visible,#nm:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}#nm{font:500 15px system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:rgba(255,255,255,.08);border:2px solid var(--dim);border-radius:12px;padding:10px 14px;width:200px;text-align:center}#lb{margin:0;padding:0;list-style:none;font:500 14px system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--dim);line-height:1.7}#lb b{color:var(--ink)}
+#md{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}#md button,#th{font:500 13px "Unbounded",system-ui,sans-serif;color:var(--ink);background:transparent;border:2px solid var(--dim);border-radius:999px;padding:10px 14px;cursor:pointer}#md button.on{border-color:var(--cyan);color:var(--cyan)}#md button:focus-visible,#th:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.sc{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(340px,100%)}.sc[hidden]{display:none}
+#md,#lv{display:flex;flex-direction:column;flex-wrap:nowrap;gap:10px;width:100%}
+#md button,#lv button{border-radius:18px;text-align:start;padding:14px 18px;font:800 17px "Unbounded",system-ui,sans-serif}
+#md button small,#lv button small{display:block;margin-top:4px;font:400 13px system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--dim)}
+.lk,#st button,#th,#lg{font:500 13px "Unbounded",system-ui,sans-serif;color:var(--ink);background:transparent;border:2px solid var(--dim);border-radius:999px;padding:10px 16px;cursor:pointer}
+#st{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.lk:focus-visible,#st button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+body.m #hud,body.m #bar,body.m #combo,body.m #ctl{visibility:hidden}
+#er{position:fixed;left:8px;right:8px;bottom:8px;z-index:9;background:#5a0f1a;color:#fff;font:13px system-ui,-apple-system,"Segoe UI",sans-serif;padding:10px 12px;border-radius:10px}#er[hidden]{display:none}
+#ctl{position:fixed;left:14px;top:calc(env(safe-area-inset-top,0px) + 64px);display:flex;gap:10px;z-index:3}#ctl button{width:44px;height:44px;border-radius:50%;border:2px solid var(--dim);background:rgba(10,6,24,.6);color:var(--ink);display:grid;place-items:center;padding:0;cursor:pointer}#ctl button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}#ctl button:active{transform:scale(.92)}
+#lg{text-align-last:center;max-width:100%}#lg option{background:#1a0f33;color:#f3eeff}
+@media (prefers-reduced-motion:reduce){#combo.b{animation:none}}
+#nm{display:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="bar"></div>
+<div id="hud"><div><small id="l-pts">очки</small><span id="sc">0</span></div><div class="r"><small id="l-sec">секунды</small><span id="time">30</span></div></div>
+<div id="combo"></div>
+<div id="ctl"><button id="pz"></button><button id="rs" aria-label="Заново"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button></div>
+<div id="ov"><h1 id="ti">Sparks</h1><div class="big" id="bg" hidden></div><p id="tx"></p><div class="sc" id="s-mode"><div id="md"></div><button class="lk" id="stb">Настройки</button><select id="lg"></select></div><div class="sc" id="s-lv" hidden><div id="lv"></div><button class="lk" id="bk1">Назад</button></div><div class="sc" id="s-set" hidden><input id="nm" maxlength="16" placeholder="Ваш ник для рейтинга" aria-label="Ваш ник для рейтинга"><div id="st"></div><p id="fxh"></p><button id="th"></button><button class="lk" id="rst">Сбросить рекорды</button><button class="lk" id="bk2">Назад</button></div><div class="sc" id="s-pause" hidden><button id="rsm">Продолжить</button><button class="lk" id="rst2">Заново</button><button class="lk" id="mn2">В меню</button></div><div class="sc" id="s-over" hidden><button id="go">Ещё раз</button><button class="lk" id="mn">В меню</button><ol id="lb"></ol></div></div>
+<div id="er" hidden></div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),$=id=>document.getElementById(id);
+let W,H;
+function rs(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;c.style.width=W+'px';c.style.height=H+'px';x.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',rs);rs();
+let orbs=[],parts=[],pops=[],score=0,combo=0,maxCombo=0,best=0,left=30,el=0,sp=0,state='menu',shake=0,hue=270,flash=0,last=0;
+const LV={easy:{n:'Лёгкий',life:1.9,sp:1,bomb:.08,min:.55},norm:{n:'Обычный',life:1.6,sp:.85,bomb:.15,min:.38},hard:{n:'Хардкор',life:1.2,sp:.6,bomb:.25,min:.28}};
+let lv='norm',tops={},nick='',db=null,me=null,board=[];
+try{tops=JSON.parse(localStorage.getItem('iskry_tops')||'{}');nick=localStorage.getItem('iskry_nick')||''}catch(e){}
+function topOf(){return tops[key()]||[]}
+function setBest(){best=topOf()[0]||0}
+const LVD={easy:'Больше времени на реакцию, мало бомб',norm:'Золотая середина',hard:'Быстрые шары и много бомб'};
+function drawLv(){const b=$('lv');b.textContent='';for(const k in LV){const e=document.createElement('button'),s=document.createElement('small');s.textContent=LVD[k];e.append(LV[k].n,s);e.className=k===lv?'on':'';e.onclick=()=>{lv=k;setBest();start()};b.appendChild(e)}}
+function drawLb(){const o=$('lb');o.textContent='';const row=(a,b)=>{const li=document.createElement('li');const s=document.createElement('b');s.textContent=a;li.append(s,' '+b);o.appendChild(li)};
+  const tp=topOf();if(tp.length)row(tr(48),tp.slice(0,3).join(', '));
+  const r=board.map(d=>({n:d.name||tr(50),s:(d.best||{})[key()]||0})).filter(d=>d.s>0).sort((a,b)=>b.s-a.s).slice(0,5);
+  if(r.length)row(tr(49).replace('%',lbl()),'');r.forEach((d,i)=>row((i+1)+'.',d.n+', '+d.s))}
+function submit(){if(!db||!me)return;try{const o={};for(const k in tops){if(k[0]!=='d'||k===dkey)o[k]=tops[k][0]||0}db.doc('scores/'+me).set({name:nick||'',best:o}).catch(()=>{})}catch(e){}}
+const TH=[{n:'Неон',base:270,hs:[185,325]},{n:'Лес',base:150,hs:[95,170]},{n:'Закат',base:10,hs:[25,345]}];
+let mode='classic',th=0,rnd=Math.random;
+const day=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');let dkey='d'+day(new Date());
+try{th=+localStorage.getItem('iskry_theme')||0}catch(e){}
+const T=()=>TH[th%TH.length],P=()=>LV[mode==='daily'?'norm':lv];
+function key(){return mode==='daily'?dkey:mode==='nomiss'?lv+'x':lv}
+function lbl(){return mode==='daily'?tr(57):LV[lv].n+(mode==='nomiss'?', '+tr(58):'')}
+function mk(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function seed(t){let h=2166136261;for(const ch of t)h=Math.imul(h^ch.charCodeAt(0),16777619);return h>>>0}
+const MD={classic:'Классика',nomiss:'Без ошибок',daily:'Челлендж дня'};
+const MDD={classic:'Старт с 30 секунд, бонусы добавляют время',nomiss:'Любая ошибка — конец, очки ×2',daily:'Одинаковые шары для всех, серия дней'};
+function drawMd(){const b=$('md');b.textContent='';for(const k in MD){const e=document.createElement('button'),s=document.createElement('small');s.textContent=MDD[k];e.append(MD[k],s);e.onclick=()=>{mode=k;setBest();if(k==='daily')start();else{drawLv();show('lv')}};b.appendChild(e)}}
+function setTheme(i){th=i%TH.length;const r=document.documentElement.style;r.setProperty('--cyan','hsl('+T().hs[0]+',100%,62%)');r.setProperty('--pink','hsl('+T().hs[1]+',100%,62%)');$('th').textContent=tr(26)+': '+T().n;try{localStorage.setItem('iskry_theme',th)}catch(e){}}
+$('th').onclick=()=>setTheme(th+1);
+function streak(){let s={last:'',n:0};try{s=JSON.parse(localStorage.getItem('iskry_streak')||'')||s}catch(e){}const t=day(new Date()),y=day(new Date(Date.now()-864e5));if(s.last!==t){s.n=s.last===y?s.n+1:1;s.last=t;try{localStorage.setItem('iskry_streak',JSON.stringify(s))}catch(e){}}return s.n}
+let S={snd:1,vib:1,fx:1,mus:1},view='mode',rc=0;
+try{Object.assign(S,JSON.parse(localStorage.getItem('iskry_set')||'{}'))}catch(e){}
+function vib(ms){if(S.vib&&navigator.vibrate){try{navigator.vibrate(ms)}catch(e){}}}
+const SO=[['snd',19],['mus',20],['vib',21],['fx',22]];
+function drawSt(){const b=$('st');b.textContent='';for(const [k,n] of SO){const q=document.createElement('button');q.textContent=tr(n)+': '+tr(S[k]?23:24);q.setAttribute('aria-pressed',S[k]?'true':'false');q.onclick=()=>{S[k]=S[k]?0:1;try{localStorage.setItem('iskry_set',JSON.stringify(S))}catch(er){}drawSt();if(k==='snd'&&S.snd)snd(note(5),.15)};b.appendChild(q)}}
+function show(v){view=v;if(v!=='pause')orbs=[];document.body.classList.toggle('m',v!=='pause');for(const id of ['mode','lv','set','pause','over'])$('s-'+id).hidden=id!==v;
+  const t={mode:['Sparks',tr(2)],lv:[tr(9),MD[mode]+': '+MDD[mode]],set:[tr(16),''],pause:[tr(34),'']}[v];
+  if(t){$('ti').textContent=t[0];$('tx').textContent=t[1];$('bg').hidden=true}
+  $('tx').hidden=!$('tx').textContent}
+$('stb').onclick=()=>show('set');$('bk1').onclick=$('bk2').onclick=$('mn').onclick=()=>show('mode');
+$('nm').oninput=()=>{nick=$('nm').value.trim().slice(0,16);try{localStorage.setItem('iskry_nick',nick)}catch(e){}};
+$('rst').onclick=()=>{const b=$('rst');if(!rc){rc=1;b.textContent=tr(31);setTimeout(()=>{rc=0;b.textContent=tr(30)},3000);return}tops={};try{localStorage.removeItem('iskry_tops')}catch(e){}rc=0;b.textContent=tr(32);setBest()};
+let paused=false;
+const PZ='<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',PL='<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+function setPz(){$('pz').innerHTML=paused?PL:PZ;$('pz').setAttribute('aria-label',paused?tr(35):tr(34))}
+function doPause(){if(state!=='play'||paused)return;paused=true;musicStop();setPz();show('pause');$('ov').classList.remove('h')}
+function doResume(){if(!paused)return;paused=false;setPz();view='play';$('ov').classList.add('h');musicStart(true)}
+$('pz').onclick=()=>paused?doResume():doPause();
+$('rs').onclick=$('rst2').onclick=()=>start();
+$('rsm').onclick=doResume;
+$('mn2').onclick=()=>{paused=false;state='menu';musicStop();setPz();show('mode')};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)doPause()});
+addEventListener('keydown',e=>{if(state==='play'&&(e.code==='Escape'||e.code==='KeyP'))paused?doResume():doPause()});
+let mg=null,mt=0,mi=0,mon=false,mtm=null,nbuf=null;
+const SD=60/128/4,BS=[130.8,130.8,196,130.8,98,98,196,98,110,110,164.8,110,98,98,196,146.8],ML=[5,-1,7,-1,8,-1,7,5,6,-1,7,-1,5,-1,-1,-1,4,-1,5,-1,7,-1,8,9,8,-1,7,-1,5,-1,6,-1];
+function mn(f,t,d,type,v,out,f2){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(out);o.start(t);o.stop(t+d+.02)}
+function mhat(t,v,out){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nbuf;f.type='highpass';f.frequency.value=7000;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.04);s.connect(f);f.connect(g);g.connect(out);s.start(t);s.stop(t+.05)}
+function mstep(i,t,out){const s=i%32;if(s%4===0)mn(130,t,.16,'sine',.5,out,42);if(s%4===2)mhat(t,.05,out);if(s%2===0)mn(BS[s>>1],t,.2,'triangle',.22,out);const m=ML[s];if(m>=0){mn(note(m),t,.22,'square',.05,out);mn(note(m)*2,t,.14,'sine',.04,out)}}
+function msched(){if(!mon||!ac)return;if(mt<ac.currentTime-.3)mt=ac.currentTime+.05;while(mt<ac.currentTime+.25){try{mstep(mi,mt,mg)}catch(e){}mt+=SD;mi++}}
+function musicStart(keep){if(!S.mus||mon)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();if(!nbuf){nbuf=ac.createBuffer(1,Math.floor(ac.sampleRate*.1),ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}mg=ac.createGain();mg.gain.value=.45;mg.connect(ac.destination);mon=true;mt=ac.currentTime+.06;if(!keep)mi=0;mtm=setInterval(msched,40)}catch(e){mon=false}}
+function musicStop(){mon=false;clearInterval(mtm);const g=mg;mg=null;if(g&&ac){try{g.gain.setTargetAtTime(0,ac.currentTime,.04);setTimeout(()=>{try{g.disconnect()}catch(e){}},500)}catch(e){}}}
+const R={
+ru:`очки|секунды|Выбери режим|Классика|Без ошибок|Челлендж дня|Старт с 30 секунд, бонусы добавляют время|Любая ошибка — конец, очки ×2|Одинаковые шары для всех, серия дней|Сложность|Лёгкий|Обычный|Хардкор|Больше времени на реакцию, мало бомб|Золотая середина|Быстрые шары и много бомб|Настройки|Назад|Ваш ник для рейтинга|Звук|Музыка|Вибрация|Эффекты|вкл|выкл|Если эффекты выключены, частиц меньше и экран не трясётся.|Тема|Неон|Лес|Закат|Сбросить рекорды|Нажми ещё раз, чтобы сбросить|Рекорды сброшены|Язык|Пауза|Продолжить|Заново|В меню|Ещё раз|Новый рекорд!|Серия оборвана|Время вышло|Лучшая серия: %.|Дней подряд: %.|Это лучший результат на этом устройстве.|До рекорда не хватило %. Одна попытка?|Рекорд повторён.|Рекорд: %.|Твои лучшие:|Общий рейтинг, %:|Игрок|идеально|комбо ×%|серия прервана|увернулся|−50 и −2 сек|+% сек|челлендж дня|без ошибок|Ошибка`,
+en:`score|seconds|Choose a mode|Classic|No mistakes|Daily challenge|Start with 30 seconds, bonuses add time|Any mistake ends the run, points ×2|Same orbs for everyone, day streak|Difficulty|Easy|Normal|Hardcore|More time to react, few bombs|The sweet spot|Fast orbs and lots of bombs|Settings|Back|Your nickname for the ranking|Sound|Music|Vibration|Effects|on|off|With effects off there are fewer particles and the screen does not shake.|Theme|Neon|Forest|Sunset|Reset records|Tap again to reset|Records reset|Language|Pause|Resume|Restart|Menu|Play again|New record!|Streak broken|Time is up|Best streak: %.|Days in a row: %.|This is your best result on this device.|You were % points short of the record. One more try?|Record matched.|Record: %.|Your best:|Leaderboard, %:|Player|perfect|combo ×%|streak lost|dodged|−50 and −2 s|+% s|daily challenge|no mistakes|Error`,
+es:`puntos|segundos|Elige un modo|Clásico|Sin errores|Reto diario|Empieza con 30 segundos, los bonus suman tiempo|Cualquier error termina la partida, puntos ×2|Mismas esferas para todos, racha de días|Dificultad|Fácil|Normal|Extremo|Más tiempo para reaccionar, pocas bombas|El punto medio|Esferas rápidas y muchas bombas|Ajustes|Atrás|Tu apodo para el ranking|Sonido|Música|Vibración|Efectos|activado|desactivado|Con los efectos desactivados hay menos partículas y la pantalla no tiembla.|Tema|Neón|Bosque|Atardecer|Borrar récords|Toca otra vez para borrar|Récords borrados|Idioma|Pausa|Continuar|Reiniciar|Menú|Otra vez|¡Nuevo récord!|Racha rota|Se acabó el tiempo|Mejor racha: %.|Días seguidos: %.|Es tu mejor resultado en este dispositivo.|Te faltaron % puntos para el récord. ¿Otro intento?|Récord igualado.|Récord: %.|Tus mejores:|Ranking, %:|Jugador|¡perfecto!|combo ×%|racha perdida|esquivada|−50 y −2 s|+% s|reto diario|sin errores|Error`,
+zh:`得分|秒|选择模式|经典|零失误|每日挑战|从30秒开始，奖励可增加时间|任何失误即结束，得分×2|所有人相同的球，连续天数|难度|简单|普通|极限|反应时间更长，炸弹少|恰到好处|球速快，炸弹多|设置|返回|排行榜昵称|音效|音乐|振动|特效|开|关|关闭特效后，粒子更少，屏幕也不会晃动。|主题|霓虹|森林|日落|重置纪录|再点一次确认重置|纪录已重置|语言|暂停|继续|重新开始|菜单|再来一次|新纪录！|连击中断|时间到|最高连击：%。|连续天数：%。|这是你在此设备上的最好成绩。|差%分就破纪录了。再来一次？|追平纪录。|纪录：%。|你的最好成绩：|排行榜，%：|玩家|完美|连击 ×%|连击中断|躲过|−50，−2秒|+%秒|每日挑战|零失误|错误`,
+hi:`स्कोर|सेकंड|मोड चुनें|क्लासिक|बिना गलती|दैनिक चुनौती|30 सेकंड से शुरू, बोनस समय बढ़ाते हैं|कोई भी गलती और खेल खत्म, अंक ×2|सबके लिए एक जैसी गेंदें, लगातार दिनों की स्ट्रीक|कठिनाई|आसान|सामान्य|हार्डकोर|प्रतिक्रिया के लिए ज़्यादा समय, कम बम|बीच का रास्ता|तेज़ गेंदें और ढेर सारे बम|सेटिंग्स|वापस|रैंकिंग के लिए आपका उपनाम|ध्वनि|संगीत|कंपन|इफ़ेक्ट|चालू|बंद|इफ़ेक्ट बंद होने पर कण कम होते हैं और स्क्रीन हिलती नहीं।|थीम|नियॉन|जंगल|सूर्यास्त|रिकॉर्ड रीसेट करें|रीसेट करने के लिए फिर से टैप करें|रिकॉर्ड रीसेट हो गए|भाषा|रोकें|जारी रखें|फिर से शुरू करें|मेनू|एक बार और|नया रिकॉर्ड!|स्ट्रीक टूटी|समय समाप्त|सबसे लंबी स्ट्रीक: %।|लगातार दिन: %।|इस डिवाइस पर यह आपका सबसे अच्छा नतीजा है।|रिकॉर्ड से % अंक कम रह गए। एक और कोशिश?|रिकॉर्ड की बराबरी।|रिकॉर्ड: %।|आपके सर्वश्रेष्ठ:|रैंकिंग, %:|खिलाड़ी|परफ़ेक्ट|कॉम्बो ×%|स्ट्रीक टूटी|बच गए|−50 और −2 सेकंड|+% सेकंड|दैनिक चुनौती|बिना गलती|त्रुटि`,
+ar:`النقاط|الثواني|اختر الوضع|كلاسيكي|بلا أخطاء|التحدي اليومي|ابدأ بـ 30 ثانية والمكافآت تضيف وقتًا|أي خطأ ينهي اللعبة والنقاط ×2|كرات متطابقة للجميع وسلسلة أيام|الصعوبة|سهل|عادي|متطرف|وقت أطول للتفاعل وقنابل قليلة|توازن مثالي|كرات سريعة وقنابل كثيرة|الإعدادات|رجوع|لقبك في التصنيف|الصوت|الموسيقى|الاهتزاز|المؤثرات|تشغيل|إيقاف|عند إيقاف المؤثرات تقل الجسيمات ولا تهتز الشاشة.|السمة|نيون|غابة|غروب|مسح الأرقام القياسية|اضغط مرة أخرى للمسح|تم مسح الأرقام القياسية|اللغة|إيقاف مؤقت|متابعة|إعادة|القائمة|مرة أخرى|رقم قياسي جديد!|انقطعت السلسلة|انتهى الوقت|أفضل سلسلة: %.|أيام متتالية: %.|هذه أفضل نتيجة لك على هذا الجهاز.|ينقصك % نقطة للرقم القياسي. محاولة أخرى؟|تعادلت مع الرقم القياسي.|الرقم القياسي: %.|أفضل نتائجك:|التصنيف، %:|لاعب|ممتاز|كومبو ×%|انقطعت السلسلة|تفاديت|−50 و −2 ث|+% ث|التحدي اليومي|بلا أخطاء|خطأ`,
+pt:`pontos|segundos|Escolha o modo|Clássico|Sem erros|Desafio diário|Começa com 30 segundos, bônus somam tempo|Qualquer erro encerra a partida, pontos ×2|Mesmas esferas para todos, sequência de dias|Dificuldade|Fácil|Normal|Hardcore|Mais tempo para reagir, poucas bombas|O ponto certo|Esferas rápidas e muitas bombas|Configurações|Voltar|Seu apelido no ranking|Som|Música|Vibração|Efeitos|ativado|desativado|Com os efeitos desativados há menos partículas e a tela não treme.|Tema|Neon|Floresta|Pôr do sol|Zerar recordes|Toque de novo para zerar|Recordes zerados|Idioma|Pausa|Continuar|Reiniciar|Menu|Jogar de novo|Novo recorde!|Sequência quebrada|Tempo esgotado|Melhor sequência: %.|Dias seguidos: %.|Este é seu melhor resultado neste dispositivo.|Faltaram % pontos para o recorde. Mais uma tentativa?|Recorde igualado.|Recorde: %.|Seus melhores:|Ranking, %:|Jogador|perfeito|combo ×%|sequência perdida|desviou|−50 e −2 s|+% s|desafio diário|sem erros|Erro`,
+fr:`score|secondes|Choisis un mode|Classique|Sans erreur|Défi du jour|Départ à 30 secondes, les bonus ajoutent du temps|Une seule erreur et c'est fini, points ×2|Mêmes orbes pour tous, série de jours|Difficulté|Facile|Normal|Hardcore|Plus de temps pour réagir, peu de bombes|Le juste milieu|Orbes rapides et beaucoup de bombes|Réglages|Retour|Ton pseudo pour le classement|Son|Musique|Vibration|Effets|activé|désactivé|Sans effets, il y a moins de particules et l'écran ne tremble pas.|Thème|Néon|Forêt|Crépuscule|Réinitialiser les records|Touche encore pour réinitialiser|Records réinitialisés|Langue|Pause|Reprendre|Recommencer|Menu|Rejouer|Nouveau record !|Série interrompue|Temps écoulé|Meilleure série : %.|Jours d'affilée : %.|C'est ton meilleur score sur cet appareil.|Il t'a manqué % points pour le record. Un autre essai ?|Record égalé.|Record : %.|Tes meilleurs :|Classement, % :|Joueur|parfait|combo ×%|série perdue|esquivée|−50 et −2 s|+% s|défi du jour|sans erreur|Erreur`,
+de:`Punkte|Sekunden|Modus wählen|Klassisch|Ohne Fehler|Tagesaufgabe|Start mit 30 Sekunden, Boni geben Zeit|Jeder Fehler beendet die Runde, Punkte ×2|Für alle dieselben Kugeln, Tage-Serie|Schwierigkeit|Leicht|Normal|Hardcore|Mehr Reaktionszeit, wenig Bomben|Der goldene Mittelweg|Schnelle Kugeln und viele Bomben|Einstellungen|Zurück|Dein Spitzname für die Rangliste|Ton|Musik|Vibration|Effekte|an|aus|Ohne Effekte gibt es weniger Partikel und der Bildschirm wackelt nicht.|Design|Neon|Wald|Sonnenuntergang|Rekorde zurücksetzen|Noch einmal tippen zum Zurücksetzen|Rekorde zurückgesetzt|Sprache|Pause|Weiter|Neustart|Menü|Nochmal|Neuer Rekord!|Serie gerissen|Zeit abgelaufen|Beste Serie: %.|Tage in Folge: %.|Das ist dein bestes Ergebnis auf diesem Gerät.|Dir fehlten % Punkte zum Rekord. Noch ein Versuch?|Rekord eingestellt.|Rekord: %.|Deine Besten:|Rangliste, %:|Spieler|perfekt|Combo ×%|Serie verloren|ausgewichen|−50 und −2 s|+% s|Tagesaufgabe|ohne Fehler|Fehler`,
+ja:`スコア|秒|モードを選ぼう|クラシック|ノーミス|デイリーチャレンジ|30秒でスタート、ボーナスで時間が増える|ミスしたら即終了、得点2倍|全員同じ玉、連続日数を記録|難易度|かんたん|ふつう|ハードコア|反応時間に余裕あり、爆弾は少なめ|ちょうどいい難しさ|玉は速く、爆弾も多い|設定|戻る|ランキング用ニックネーム|サウンド|音楽|振動|エフェクト|オン|オフ|エフェクトをオフにすると、粒子が減り画面も揺れません。|テーマ|ネオン|森|夕焼け|記録をリセット|もう一度タップでリセット|記録をリセットしました|言語|一時停止|再開|やり直す|メニュー|もう一度|新記録！|連続が途切れた|タイムアップ|最高連続：%。|連続日数：%。|このデバイスでの自己ベストです。|記録まであと%点。もう一回？|記録に並びました。|記録：%。|自己ベスト：|ランキング、%：|プレイヤー|パーフェクト|コンボ ×%|連続終了|回避|−50と−2秒|+%秒|デイリーチャレンジ|ノーミス|エラー`};
+const D={};for(const k in R)D[k]=R[k].split('|');
+const LANGS=[['ru','Русский'],['en','English'],['es','Español'],['zh','中文'],['hi','हिन्दी'],['ar','العربية'],['pt','Português'],['fr','Français'],['de','Deutsch'],['ja','日本語']];
+let lg='';try{lg=localStorage.getItem('iskry_lang')||''}catch(e){}
+if(!D[lg]){const n=((navigator.language||'en')+'').slice(0,2).toLowerCase();lg=D[n]?n:'en'}
+const tr=i=>(D[lg]&&D[lg][i])||D.en[i]||'';
+function applyLang(){
+  document.documentElement.lang=lg;document.documentElement.dir=lg==='ar'?'rtl':'ltr';
+  Object.assign(MD,{classic:tr(3),nomiss:tr(4),daily:tr(5)});Object.assign(MDD,{classic:tr(6),nomiss:tr(7),daily:tr(8)});Object.assign(LVD,{easy:tr(13),norm:tr(14),hard:tr(15)});
+  LV.easy.n=tr(10);LV.norm.n=tr(11);LV.hard.n=tr(12);TH[0].n=tr(27);TH[1].n=tr(28);TH[2].n=tr(29);
+  $('l-pts').textContent=tr(0);$('l-sec').textContent=tr(1);$('stb').textContent=tr(16);$('bk1').textContent=$('bk2').textContent=tr(17);
+  $('nm').placeholder=tr(18);$('nm').setAttribute('aria-label',tr(18));$('fxh').textContent=tr(25);$('rst').textContent=tr(30);
+  $('rsm').textContent=tr(35);$('rst2').textContent=tr(36);$('rs').setAttribute('aria-label',tr(36));$('mn').textContent=$('mn2').textContent=tr(37);$('go').textContent=tr(38);
+  $('lg').value=lg;$('lg').setAttribute('aria-label',tr(33));
+  setTheme(th);setPz();drawMd();drawLv();drawSt();drawLb();show('mode')}
+for(const [cd,nm] of LANGS){const o=document.createElement('option');o.value=cd;o.textContent=nm;$('lg').appendChild(o)}
+$('lg').onchange=()=>{lg=$('lg').value;try{localStorage.setItem('iskry_lang',lg)}catch(e){}applyLang()};
+$('nm').value=nick;setBest();applyLang();
+(async()=>{try{if(typeof claude==='undefined')return;const u=await claude.use('user'),d=await claude.use('db');if(!u||!d)return;me=await u.id();db=d;db.collection('scores').limit(100).onSnapshot(s=>{board=s.docs.map(q=>q.data());drawLb()},()=>{})}catch(e){}})();
+let ac;
+function snd(f,d,type,v){try{if(!S.snd)return;ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(v||.14,t);g.gain.exponentialRampToValueAtTime(.001,t+(d||.15));o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+(d||.15))}catch(e){}}
+const sc5=[0,2,4,7,9];
+function note(n){return 261.6*Math.pow(2,(sc5[n%5]+12*Math.floor(n/5))/12)}
+function mult(){return 1+Math.floor(combo/5)}
+function spawn(){
+  const a=rnd(),b=rnd(),c=rnd(),d=rnd(),e=rnd(),f=rnd(),r=34+a*18,bomb=el>3&&b<P().bomb,gold=!bomb&&c<.12;
+  let px=r+20+d*(W-2*r-40),py=110+r+e*(H-150-2*r);for(let k=0;k<10&&orbs.some(o=>Math.hypot(o.x-px,o.y-py)<(o.r+r)*1.5);k++){px=r+20+Math.random()*(W-2*r-40);py=110+r+Math.random()*(H-150-2*r)}orbs.push({x:px,y:py,r,age:0,life:Math.max(.9,P().life-el*.012),gold,bomb,h:gold?45:T().hs[f<.5?0:1]});
+}
+function burst(px,py,n,h,gold){if(!S.fx)n=Math.ceil(n/3);
+  for(let i=0;i<n;i++){const a=Math.random()*6.283,s=80+Math.random()*(gold?460:320);
+    parts.push({x:px,y:py,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.5+Math.random()*.6,m:1.1,h:h+Math.random()*30-15,s:2+Math.random()*3})}
+}
+function pop(px,py,t,col,sz){pops.push({x:px,y:py,t,col,sz:sz||22,l:.9})}
+function setCombo(){const e=$('combo');e.textContent=combo>1?'×'+combo:'';e.classList.remove('b');void e.offsetWidth;e.classList.add('b')}
+function start(){
+  ac&&ac.state==='suspended'&&ac.resume();
+  nick=$('nm').value.trim().slice(0,16);try{localStorage.setItem('iskry_nick',nick)}catch(e){}
+  orbs=[];parts=[];pops=[];score=0;combo=0;maxCombo=0;left=30;el=0;sp=0;shake=0;state='play';dkey='d'+day(new Date());rnd=mode==='daily'?mk(seed(dkey)):Math.random;paused=false;setPz();musicStop();musicStart();
+  view='play';document.body.classList.remove('m');$('ov').classList.add('h');$('sc').textContent=0;$('combo').textContent='';
+  spawn();snd(note(7),.2,'triangle');
+}
+function end(){
+  state='over';musicStop();
+  const rec=score>best;
+  tops[key()]=topOf().concat(score).sort((a,b)=>b-a).slice(0,5);
+  try{localStorage.setItem('iskry_tops',JSON.stringify(tops))}catch(e){}
+  if(rec)best=score;
+  submit();drawLb();
+  $('ti').textContent=rec?tr(39):(left>0?tr(40):tr(41));
+  $('bg').hidden=false;$('bg').textContent=score;
+  let m=(s=>s[0].toUpperCase()+s.slice(1))(lbl())+(lg==='zh'||lg==='ja'?'。':'. ')+tr(42).replace('%',maxCombo)+(mode==='daily'?' '+tr(43).replace('%',streak()):'');
+  if(rec)m+=' '+tr(44);
+  else if(score<best&&score>=best*.6)m+=' '+tr(45).replace('%',best-score);
+  else if(best>0)m+=score===best?' '+tr(46):' '+tr(47).replace('%',best);
+  $('tx').textContent=m;show('over');$('ov').classList.remove('h');
+  snd(rec?note(12):note(2),.5,'triangle');
+}
+function tap(px,py){
+  if(state!=='play'||paused)return;
+  let pick=null,pd=1e9;
+  for(const o of orbs){const d=Math.hypot(o.x-px,o.y-py)/o.r;if(d<1.5&&d<pd){pick=o;pd=d}}
+  if(!pick)return;
+  const o=pick,p=o.age/o.life,ring=o.r*(1+2*(1-p)),perfect=ring<=o.r*1.4;
+  orbs.splice(orbs.indexOf(o),1);
+  if(o.bomb){combo=0;setCombo();score=Math.max(0,score-50);left=Math.max(0,left-2);shake=18;burst(o.x,o.y,40,0);pop(o.x,o.y,tr(55),'#ff4f4f',24);snd(110,.35,'sawtooth',.2);vib(90);$('sc').textContent=score;if(mode==='nomiss')end();return}
+  combo++;maxCombo=Math.max(maxCombo,combo);
+  const pts=(o.gold?100:10)*mult()*(perfect?2:1)*(mode==='nomiss'?2:1);
+  score+=pts;$('sc').textContent=score;
+  if(o.gold){const tb=2*Math.max(.25,1-el/50);left=Math.min(45,left+tb);burst(o.x,o.y,70,45,true);shake=14;flash=.35;vib(25);pop(o.x,o.y-o.r-10,tr(56).replace('%',tb.toFixed(1)),'#ffc94a',26);snd(note(combo+10),.3,'square',.1)}
+  else{burst(o.x,o.y,perfect?30:14,o.h);if(perfect){left=Math.min(45,left+.25*Math.max(.25,1-el/50));shake=Math.max(shake,5)}snd(note(combo),.16,'sine',.16)}
+  pop(o.x,o.y,'+'+pts,perfect?'#38e8ff':'#f3eeff',perfect?28:22);
+  if(perfect)pop(o.x,o.y+o.r+18,tr(51),'#38e8ff',14);
+  if(combo%5===0){pop(W/2,H*.35,tr(52).replace('%',mult()),'#ff4fa3',34);shake=12;snd(note(combo+5),.4,'triangle',.12)}
+  setCombo();
+}
+function pos(e){const r=c.getBoundingClientRect(),sx=r.width?W/r.width:1,sy=r.height?H/r.height:1;return[(e.clientX-r.left)*sx,(e.clientY-r.top)*sy]}
+function err(e){const b=$('er');b.textContent=tr(59)+': '+(e&&e.message||e);b.hidden=false;console.error(e)}
+c.addEventListener('pointerdown',e=>{e.preventDefault();try{tap(...pos(e))}catch(er){err(er)}});
+$('go').addEventListener('click',start);
+addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&view==='over'&&e.target.tagName!=='INPUT'&&e.target.tagName!=='BUTTON'){e.preventDefault();start()}});
+function drawBomb(o){const p=o.age/o.life,a=Math.min(1,o.age*6);x.save();x.globalCompositeOperation='source-over';x.globalAlpha=a;x.fillStyle='#14091f';x.strokeStyle='#ff4f4f';x.lineWidth=4;x.beginPath();x.arc(o.x,o.y,o.r,0,6.283);x.fill();x.stroke();x.lineWidth=5;x.lineCap='round';const k=o.r*.4;x.beginPath();x.moveTo(o.x-k,o.y-k);x.lineTo(o.x+k,o.y+k);x.moveTo(o.x+k,o.y-k);x.lineTo(o.x-k,o.y+k);x.stroke();x.globalAlpha=a*.5;x.lineWidth=2;x.beginPath();x.arc(o.x,o.y,o.r*(1+.6*(1-p)),0,6.283);x.stroke();x.restore()}
+function frame(ts){requestAnimationFrame(frame);try{frame2(ts)}catch(er){err(er);rs()}}
+function frame2(ts){
+  const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
+  if(state==='play'&&!paused){
+    el+=dt;left-=dt;sp-=dt;
+    if(sp<=0){spawn();sp=Math.max(P().min,P().sp-el*.012)*(.7+rnd()*.6)}
+    for(let i=orbs.length-1;i>=0;i--){const o=orbs[i];o.age+=dt;
+      if(o.age>=o.life){orbs.splice(i,1);if(o.bomb){pop(o.x,o.y,tr(54),'#8f84b8',14);continue}if(combo>=3){pop(o.x,o.y,tr(53),'#ff4fa3',14);snd(note(0)/2,.25,'sawtooth',.06)}combo=0;setCombo();shake=Math.max(shake,4);if(mode==='nomiss'&&state==='play'){end();break}}}
+    if(left<=0){left=0;end()}
+    $('time').textContent=Math.ceil(left);$('time').classList.toggle('low',left<6);
+    $('bar').style.transform='scaleX('+Math.min(1,left/30)+')';
+  }
+  hue+=(T().base-Math.min(combo,30)*4-hue)*dt*2;
+  x.save();
+  if(shake>0){shake=Math.max(0,shake-dt*40);if(S.fx)x.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake)}
+  x.fillStyle='hsla('+hue+',60%,6%,.3)';x.fillRect(-20,-20,W+40,H+40);
+  if(flash>0){x.fillStyle='rgba(255,201,74,'+flash*.5+')';x.fillRect(-20,-20,W+40,H+40);flash=Math.max(0,flash-dt)}
+  x.globalCompositeOperation='lighter';
+  for(const o of orbs){
+    if(o.bomb){drawBomb(o);continue}
+    const p=o.age/o.life,ring=o.r*(1+2*(1-p)),a=Math.min(1,o.age*6),col='hsl('+o.h+',100%,62%)';
+    const g=x.createRadialGradient(o.x,o.y,0,o.x,o.y,o.r*1.6);
+    g.addColorStop(0,'hsla('+o.h+',100%,75%,'+.95*a+')');g.addColorStop(.45,'hsla('+o.h+',100%,55%,'+.45*a+')');g.addColorStop(1,'hsla('+o.h+',100%,50%,0)');
+    x.fillStyle=g;x.beginPath();x.arc(o.x,o.y,o.r*1.6,0,6.283);x.fill();
+    x.lineWidth=ring<=o.r*1.4?5:3;x.strokeStyle=ring<=o.r*1.4?'#ffffff':col;x.globalAlpha=a;
+    x.beginPath();x.arc(o.x,o.y,ring,0,6.283);x.stroke();x.globalAlpha=1;
+  }
+  for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.l-=dt;if(q.l<=0){parts.splice(i,1);continue}
+    q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.96;q.vy=q.vy*.96+260*dt;
+    x.fillStyle='hsla('+q.h+',100%,65%,'+Math.min(1,q.l/q.m*1.5)+')';x.beginPath();x.arc(q.x,q.y,q.s,0,6.283);x.fill()}
+  x.globalCompositeOperation='source-over';
+  x.textAlign='center';
+  for(let i=pops.length-1;i>=0;i--){const t=pops[i];t.l-=dt;if(t.l<=0){pops.splice(i,1);continue}
+    t.y-=40*dt;x.globalAlpha=Math.min(1,t.l*2);x.fillStyle=t.col;x.font='800 '+t.sz+'px Unbounded,system-ui,sans-serif';x.fillText(t.t,t.x,t.y)}
+  x.globalAlpha=1;x.restore();
+}
+requestAnimationFrame(frame);
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
